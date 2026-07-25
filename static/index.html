@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мониторинг конкурентов</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header__brand">
+        <span class="header__icon">📊</span>
+        <div>
+          <h1>Мониторинг конкурентов</h1>
+          <p class="header__subtitle">Мультимодальный AI-ассистент для анализа текста и изображений</p>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab tab--active" data-tab="text">Текст</button>
+      <button class="tab" data-tab="image">Изображение</button>
+      <button class="tab" data-tab="parse">Парсинг URL</button>
+      <button class="tab" data-tab="history">История</button>
+    </nav>
+
+    <main class="main">
+      <!-- Text analysis -->
+      <section class="panel panel--active" id="panel-text">
+        <label class="label" for="text-input">Текст конкурента</label>
+        <textarea
+          id="text-input"
+          class="textarea"
+          rows="8"
+          placeholder="Вставьте рекламный текст, описание продукта, слоган или контент с сайта конкурента..."
+        ></textarea>
+        <button class="btn btn--primary" id="btn-analyze-text">Проанализировать текст</button>
+      </section>
+
+      <!-- Image analysis -->
+      <section class="panel" id="panel-image">
+        <label class="label" for="image-input">Изображение конкурента</label>
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="image-input" accept="image/*" hidden>
+          <div class="upload-zone__content" id="upload-placeholder">
+            <span class="upload-zone__icon">🖼️</span>
+            <p>Перетащите изображение или <button type="button" class="link-btn" id="btn-browse">выберите файл</button></p>
+            <p class="upload-zone__hint">Баннер, скриншот сайта, упаковка товара (до 10 МБ)</p>
+          </div>
+          <img id="image-preview" class="upload-zone__preview" alt="Preview" hidden>
+        </div>
+        <button class="btn btn--primary" id="btn-analyze-image" disabled>Проанализировать изображение</button>
+      </section>
+
+      <!-- URL parse -->
+      <section class="panel" id="panel-parse">
+        <label class="label" for="url-input">URL сайта конкурента</label>
+        <div class="input-row">
+          <input
+            type="url"
+            id="url-input"
+            class="input"
+            placeholder="https://example.com"
+          >
+          <button class="btn btn--primary" id="btn-parse">Парсить и анализировать</button>
+        </div>
+        <p class="hint">Демо-парсер извлекает title, H1 и первый абзац страницы</p>
+      </section>
+
+      <!-- History -->
+      <section class="panel" id="panel-history">
+        <div class="history-header">
+          <h2>Последние запросы</h2>
+          <button class="btn btn--ghost" id="btn-refresh-history">Обновить</button>
+        </div>
+        <div id="history-list" class="history-list">
+          <p class="empty-state">История пуста</p>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <aside class="results" id="results">
+        <div class="results__placeholder" id="results-placeholder">
+          <span class="results__icon">✨</span>
+          <p>Результаты анализа появятся здесь</p>
+        </div>
+        <div class="results__content" id="results-content" hidden></div>
+      </aside>
+    </main>
+
+    <div class="toast" id="toast" hidden></div>
+    <div class="loader" id="loader" hidden>
+      <div class="loader__spinner"></div>
+      <p>Анализируем...</p>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
