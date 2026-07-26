@@ -52,6 +52,14 @@ function renderTextAnalysis(data) {
       <h3>Резюме</h3>
       <p>${escapeHtml(data.summary)}</p>
     </div>
+    <div class="result-block">
+      <h3>Оценки контента</h3>
+      <div class="score-row">
+        <div class="score-badge"><span>${data.design_score ?? "—"}</span> / 10 <small>дизайн текста</small></div>
+        <div class="score-badge score-badge--alt"><span>${data.animation_potential ?? "—"}</span> / 10 <small>анимация</small></div>
+      </div>
+      ${data.animation_notes ? `<p style="margin-top:12px">${escapeHtml(data.animation_notes)}</p>` : ""}
+    </div>
     ${renderList("Сильные стороны", data.strengths)}
     ${renderList("Слабые стороны", data.weaknesses)}
     ${renderList("Уникальные предложения", data.unique_offers)}
@@ -60,6 +68,7 @@ function renderTextAnalysis(data) {
 }
 
 function renderImageAnalysis(data) {
+  const designScore = data.design_score ?? data.visual_style_score;
   return `
     <div class="result-block">
       <h3>Описание</h3>
@@ -67,8 +76,12 @@ function renderImageAnalysis(data) {
     </div>
     <div class="result-block">
       <h3>Оценка визуального стиля</h3>
-      <div class="score-badge"><span>${data.visual_style_score}</span> / 10</div>
+      <div class="score-row">
+        <div class="score-badge"><span>${designScore ?? "—"}</span> / 10 <small>design_score</small></div>
+        <div class="score-badge score-badge--alt"><span>${data.animation_potential ?? "—"}</span> / 10 <small>анимация</small></div>
+      </div>
       <p style="margin-top:12px">${escapeHtml(data.visual_style_assessment)}</p>
+      ${data.animation_notes ? `<p style="margin-top:8px"><strong>Идеи для motion:</strong> ${escapeHtml(data.animation_notes)}</p>` : ""}
     </div>
     ${renderList("Маркетинговые инсайты", data.marketing_insights)}
     <div class="result-block">

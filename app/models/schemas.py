@@ -14,6 +14,9 @@ class TextAnalysisResponse(BaseModel):
     unique_offers: list[str]
     recommendations: list[str]
     summary: str
+    design_score: int = Field(..., ge=0, le=10, description="Copy structure and messaging design quality")
+    animation_potential: int = Field(..., ge=0, le=10, description="Suitability for video/animated ad campaigns")
+    animation_notes: str = Field(..., description="How to adapt this messaging into motion/video creatives")
 
 
 class ImageAnalysisRequest(BaseModel):
@@ -24,8 +27,10 @@ class ImageAnalysisRequest(BaseModel):
 class ImageAnalysisResponse(BaseModel):
     description: str
     marketing_insights: list[str]
-    visual_style_score: int = Field(..., ge=1, le=10)
+    design_score: int = Field(..., ge=0, le=10, description="Visual design and layout quality")
     visual_style_assessment: str
+    animation_potential: int = Field(..., ge=0, le=10, description="Potential for motion/video/reels adaptation")
+    animation_notes: str = Field(..., description="Specific animation or motion ideas for competitive creatives")
     color_palette: list[str]
     suggestions: list[str]
 
@@ -44,6 +49,11 @@ class ParseDemoResponse(BaseModel):
     url: str
     parsed: ParsedContent
     analysis: TextAnalysisResponse
+
+
+class ParseDemoBatchResponse(BaseModel):
+    results: list[ParseDemoResponse]
+    total: int
 
 
 class HistoryEntry(BaseModel):

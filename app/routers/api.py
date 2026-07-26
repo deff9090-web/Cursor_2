@@ -3,6 +3,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from app.models.schemas import (
     HistoryResponse,
     ImageAnalysisResponse,
+    ParseDemoBatchResponse,
     ParseDemoRequest,
     ParseDemoResponse,
     TextAnalysisRequest,
@@ -26,6 +27,19 @@ def _ensure_api_key() -> None:
             status_code=503,
             detail="OPENAI_API_KEY is not configured. Copy .env.example to .env and set your key.",
         )
+
+
+async def _parse_and_analyze(url_str: str) -> ParseDemoResponse:
+    parsed = await parser_service.fetch_and_parse(url_str)
+    analysis = await openai_service.analyze_parsed_content(parsed, url_str)
+    result = ParseDemoResponse(url=url_str, parsed=parsed, analysis=analysis)
+    history_service.add(
+        entry_type="parse",
+        input_preview=url_str,
+        result_summary=analysis.summary,
+        full_result=result.model_dump(),
+    )
+    return result
 
 
 @router.post("/analyze_text", response_model=TextAnalysisResponse)
@@ -103,24 +117,43 @@ async def parse_demo(body: ParseDemoRequest) -> ParseDemoResponse:
     url_str = str(body.url)
 
     try:
-        parsed = await parser_service.fetch_and_parse(url_str)
+        return await _parse_and_analyze(url_str)
+    except HTTPException:
+        raise
     except Exception as exc:
+        if "OpenAI" in type(exc).__name__ or "API" in str(exc):
+            raise HTTPException(status_code=502, detail=f"OpenAI API error: {exc}") from exc
         raise HTTPException(status_code=400, detail=f"Failed to fetch URL: {exc}") from exc
 
-    try:
-        analysis = await openai_service.analyze_parsed_content(parsed, url_str)
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"OpenAI API error: {exc}") from exc
 
-    result = ParseDemoResponse(url=url_str, parsed=parsed, analysis=analysis)
+@router.post("/parse_demo/batch", response_model=ParseDemoBatchResponse)
+async def parse_demo_batch() -> ParseDemoBatchResponse:
+    """Parse all competitor URLs from config (COMPETITOR_URLS) via Selenium."""
+    from app.config import settings
 
-    history_service.add(
-        entry_type="parse",
-        input_preview=url_str,
-        result_summary=analysis.summary,
-        full_result=result.model_dump(),
-    )
-    return result
+    _ensure_api_key()
+    urls = settings.competitor_url_list
+    if not urls:
+        raise HTTPException(
+            status_code=400,
+            detail="COMPETITOR_URLS is empty. Set URLs in .env or config.py.",
+        )
+
+    results: list[ParseDemoResponse] = []
+    errors: list[str] = []
+
+    for url_str in urls:
+        try:
+            results.append(await _parse_and_analyze(url_str))
+        except HTTPException as exc:
+            errors.append(f"{url_str}: {exc.detail}")
+        except Exception as exc:
+            errors.append(f"{url_str}: {exc}")
+
+    if not results and errors:
+        raise HTTPException(status_code=400, detail="; ".join(errors))
+
+    return ParseDemoBatchResponse(results=results, total=len(results))
 
 
 @router.get("/history", response_model=HistoryResponse)

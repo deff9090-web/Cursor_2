@@ -339,6 +339,22 @@ body {
   font-size: 1.1rem;
 }
 
+.score-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.score-badge small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.score-badge--alt span {
+  color: var(--accent);
+}
+
 .score-badge span {
   color: var(--warning);
 }

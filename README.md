@@ -1,102 +1,125 @@
-# Мониторинг конкурентов
+# Мониторинг конкурентов (CompetitionMonitor)
 
-Мультимодальный MVP-ассистент для анализа конкурентов: текст, изображения и демо-парсинг веб-страниц. Backend на **FastAPI**, клиент — мини веб-приложение (HTML + CSS + JS).
+Мультимодальный MVP-ассистент для **конкурентной разведки** в e-commerce и digital-маркетинге: анализ текста, изображений и автоматический парсинг сайтов конкурентов с помощью AI.
+
+> **Кейс:** инструмент для маркетолога/продакт-менеджера, который отслеживает конкурентов на маркетплейсах (например, карточки солнечных панелей, баннеры, рекламные тексты). Система собирает контент, оценивает сильные/слабые стороны, даёт рекомендации и метрики вроде `design_score` и `animation_potential` для video/motion-креативов.
 
 ## Возможности
 
 | Функция | Описание |
 |---------|----------|
-| **Анализ текста** | Сильные/слабые стороны, УТП, рекомендации по стратегии |
-| **Анализ изображений** | Описание, маркетинговые инсайты, оценка визуального стиля (1–10) |
-| **Парсинг URL (демо)** | Извлечение title, H1, первого абзаца + AI-анализ |
-| **История** | Последние 10 запросов в `history.json` |
+| **Анализ текста** | SWOT, УТП, рекомендации, `design_score`, `animation_potential` |
+| **Анализ изображений** | Vision AI: описание, палитра, design_score, идеи для motion-рекламы |
+| **Парсинг URL (Selenium)** | Headless Chrome: title, H1, абзац + AI-анализ |
+| **Batch-парсинг** | `POST /parse_demo/batch` — все URL из `COMPETITOR_URLS` |
+| **История** | Последние 10 запросов |
+| **Desktop (.exe)** | PyQt6 + PyInstaller — отдельное окно без браузера |
 
-## Быстрый старт
+## Архитектура
 
-### 1. Установка зависимостей
+```
+FastAPI (backend)  ←→  OpenAI GPT-4o-mini (text + vision)
+       ↑
+Selenium (парсинг)       static/ (HTML/CSS/JS UI)
+       ↑
+PyQt6 QWebEngineView (desktop)  или  браузер
+```
+
+## Быстрый старт (веб)
 
 ```bash
 python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
-# macOS / Linux
-source venv/bin/activate
-
+venv\Scripts\activate          # Windows
 pip install -r requirements.txt
+
+copy .env.example .env         # укажите OPENAI_API_KEY
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### 2. Настройка OpenAI
+Откройте http://localhost:8000 или запустите `run.bat`.
+
+## Desktop-приложение (PyQt6)
+
+### Сборка
 
 ```bash
-copy .env.example .env   # Windows
-# cp .env.example .env   # macOS / Linux
+venv\Scripts\activate
+pip install -r requirements-desktop.txt
+python build.py
 ```
 
-Откройте `.env` и укажите ключ API:
+Готовый файл: **`dist/CompetitionMonitor.exe`**
+
+### Первый запуск exe
+
+При первом запуске создаётся конфиг:
+
+```
+%APPDATA%\CompetitorMonitor\.env
+```
+
+Добавьте туда `OPENAI_API_KEY`. История сохраняется в `%APPDATA%\CompetitorMonitor\history.json`.
+
+### Требования для desktop
+
+- Windows 10/11
+- Google Chrome (для Selenium-парсинга)
+
+## Конфигурация (.env)
 
 ```env
 OPENAI_API_KEY=sk-your-key-here
 OPENAI_MODEL=gpt-4o-mini
 OPENAI_VISION_MODEL=gpt-4o-mini
+COMPETITOR_URLS=https://example.com,https://www.wikipedia.org
+SELENIUM_HEADLESS=true
 ```
 
-> Для более мощного анализа можно указать `gpt-4.1` или `gpt-4o`.
+> **Безопасность:** файл `.env` в `.gitignore` — **не коммитьте API-ключи**. В репозитории только `.env.example` с плейсхолдерами.
 
-### 3. Запуск сервера
+## API
 
-```bash
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
-```
-
-### 4. Открыть приложение
-
-- **Веб-интерфейс:** [http://localhost:8000](http://localhost:8000)
-- **Swagger UI:** [http://localhost:8000/docs](http://localhost:8000/docs)
+| Метод | Путь | Описание |
+|-------|------|----------|
+| POST | `/analyze_text` | AI-анализ текста конкурента |
+| POST | `/analyze_image` | AI-анализ изображения (multipart) |
+| POST | `/parse_demo` | Selenium-парсинг одного URL + AI |
+| POST | `/parse_demo/batch` | Парсинг всех URL из config |
+| GET | `/history` | История запросов |
 
 ## Структура проекта
 
 ```
 ├── app/
-│   ├── main.py              # Точка входа FastAPI
-│   ├── config.py            # Настройки (OpenAI, history)
-│   ├── models/schemas.py    # Pydantic-модели
-│   ├── routers/api.py       # REST-эндпоинты
+│   ├── main.py                 # FastAPI
+│   ├── config.py               # настройки + COMPETITOR_URLS
+│   ├── runtime.py              # пути для dev / frozen exe
+│   ├── routers/api.py
 │   └── services/
-│       ├── openai_service.py
-│       ├── parser_service.py
+│       ├── openai_service.py   # промпты + JSON-ответы
+│       ├── parser_service.py   # Selenium
 │       └── history_service.py
-├── static/                  # Веб-интерфейс
-├── history.json             # История запросов (создаётся автоматически)
-├── requirements.txt
-├── README.md
-└── docs.md
+├── static/                     # веб-UI
+├── desktop_app.py              # PyQt6 desktop
+├── build.py                    # сборка exe (PyInstaller)
+├── test_data/                  # тестовые файлы для API
+├── .env.example
+└── requirements.txt
 ```
 
-## API-эндпоинты
-
-| Метод | Путь | Описание |
-|-------|------|----------|
-| POST | `/analyze_text` | Анализ текста конкурента |
-| POST | `/analyze_image` | Анализ изображения (multipart) |
-| POST | `/parse_demo` | Парсинг URL + анализ |
-| GET | `/history` | История последних запросов |
-
-Подробнее — в [docs.md](docs.md).
-
-## Пример запроса (curl)
+## Тестирование
 
 ```bash
-curl -X POST http://localhost:8000/analyze_text \
-  -H "Content-Type: application/json" \
-  -d "{\"text\": \"Наш конкурент предлагает доставку за 30 минут и скидку 20% на первый заказ.\"}"
+# API-тесты (нужен запущенный сервер)
+python test_data/test_analysis_api.py
+
+# Selenium batch
+curl -X POST http://localhost:8000/parse_demo/batch
 ```
 
-## Требования
+## Обратная связь
 
-- Python 3.10+
-- Ключ OpenAI API
+Репозиторий **публичный** — Issues и Pull Requests приветствуются.
 
 ## Лицензия
 

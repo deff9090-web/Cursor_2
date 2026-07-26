@@ -10,23 +10,32 @@ from app.models.schemas import (
     TextAnalysisResponse,
 )
 
-TEXT_SYSTEM_PROMPT = """You are a competitive intelligence analyst specializing in marketing strategy.
+TEXT_SYSTEM_PROMPT = """You are a competitive intelligence analyst specializing in marketing strategy
+and competitor monitoring in e-commerce, retail, and digital advertising.
+
 Analyze the provided competitor content and return structured JSON with these fields:
 - strengths: list of competitor strengths (3-5 items)
 - weaknesses: list of competitor weaknesses (3-5 items)
 - unique_offers: list of unique value propositions (2-4 items)
 - recommendations: actionable strategy recommendations for our business (3-5 items)
 - summary: brief 2-3 sentence executive summary
+- design_score: integer 0-10 rating of copy/messaging design quality (headline impact, structure, CTA clarity, persuasion flow)
+- animation_potential: integer 0-10 rating of how well this copy could be adapted into video ads, reels, motion banners, or animated creatives
+- animation_notes: 2-4 sentences on concrete motion/video concepts (hooks, transitions, on-screen text, UGC vs brand animation)
 
 Respond ONLY with valid JSON matching this schema. Write in the same language as the input text."""
 
-IMAGE_SYSTEM_PROMPT = """You are a visual marketing analyst specializing in competitive brand analysis.
-Analyze the provided competitor image (banner, website screenshot, product packaging, ad, etc.)
+IMAGE_SYSTEM_PROMPT = """You are a visual marketing analyst specializing in competitive brand analysis
+for e-commerce, retail ads, product cards, banners, and landing pages.
+
+Analyze the provided competitor image (banner, website screenshot, product packaging, marketplace card, ad, etc.)
 and return structured JSON with these fields:
 - description: detailed description of what is shown
 - marketing_insights: list of marketing insights (3-5 items)
-- visual_style_score: integer 1-10 rating of visual design quality
-- visual_style_assessment: paragraph assessing the competitor's visual style
+- design_score: integer 0-10 rating of visual design quality (layout, hierarchy, typography, contrast, brand consistency)
+- visual_style_assessment: paragraph assessing the competitor's visual style and shelf appeal
+- animation_potential: integer 0-10 rating of how effectively this creative could be turned into motion ads, reels, or animated banners
+- animation_notes: 2-4 sentences with specific animation ideas (parallax, product spin, price pulse, before/after, sticker motion, etc.)
 - color_palette: list of dominant colors (hex codes or color names)
 - suggestions: list of recommendations to improve our visual strategy (2-4 items)
 
@@ -82,7 +91,10 @@ class OpenAIService:
         user_content: list[dict[str, Any]] = [
             {
                 "type": "text",
-                "text": "Analyze this competitor marketing image for competitive intelligence.",
+                "text": (
+                    "Analyze this competitor marketing image for competitive intelligence. "
+                    "Focus on marketplace/e-commerce creative patterns."
+                ),
             },
             {
                 "type": "image_url",

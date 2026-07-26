@@ -1,4 +1,4 @@
-"""Desktop entry point: local FastAPI server + native window."""
+"""Desktop entry point: FastAPI backend + PyQt6 window."""
 
 from __future__ import annotations
 
@@ -14,12 +14,16 @@ from app.runtime import setup_desktop_environment
 setup_desktop_environment()
 
 import uvicorn
-import webview
+from PyQt6.QtCore import QUrl
+from PyQt6.QtWidgets import QApplication, QMainWindow
+from PyQt6.QtWebEngineWidgets import QWebEngineView
 
 from app.main import app
 
 APP_TITLE = "Мониторинг конкурентов"
 HOST = "127.0.0.1"
+WINDOW_WIDTH = 1280
+WINDOW_HEIGHT = 860
 
 
 def find_free_port() -> int:
@@ -46,6 +50,18 @@ def run_server(port: int) -> None:
     server.run()
 
 
+class MainWindow(QMainWindow):
+    def __init__(self, url: str) -> None:
+        super().__init__()
+        self.setWindowTitle(APP_TITLE)
+        self.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
+        self.setMinimumSize(900, 600)
+
+        browser = QWebEngineView(self)
+        browser.load(QUrl(url))
+        self.setCentralWidget(browser)
+
+
 def main() -> None:
     port = find_free_port()
     url = f"http://{HOST}:{port}/"
@@ -54,14 +70,10 @@ def main() -> None:
     thread.start()
     wait_for_server(url)
 
-    webview.create_window(
-        APP_TITLE,
-        url,
-        width=1280,
-        height=860,
-        min_size=(900, 600),
-    )
-    webview.start(gui="edgechromium")
+    qt_app = QApplication(sys.argv)
+    window = MainWindow(url)
+    window.show()
+    sys.exit(qt_app.exec())
 
 
 if __name__ == "__main__":
